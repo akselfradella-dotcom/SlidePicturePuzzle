@@ -87,6 +87,7 @@ public class FrmMenu extends JFrame {
 
             final String idPengguna = SesiLogin.get().getIdPengguna();
             FrmPermainan form = new FrmPermainan("/" + gambar.getBerkas(), level);
+            form.setInfoBudaya(gambar);
 
             form.setSaatSelesai(s -> {
                 try {

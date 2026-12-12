@@ -4,7 +4,9 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.function.Consumer;
@@ -17,6 +19,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
+import model.GambarPuzzle;
 import model.Level;
 import model.PapanPuzzle;
 import model.SesiPermainan;
@@ -25,6 +28,7 @@ import util.PemotongGambar;
 public class FrmPermainan extends JFrame {
 
     private static final int LEBAR_PAPAN = 480; // lebar papan dalam piksel
+    private static final int UKURAN_HURUF = 16; // KNF-02: minimal 16 pt
 
     private final Level level;
     private final int ukuran;
@@ -41,6 +45,9 @@ public class FrmPermainan extends JFrame {
     private int detikBerjalan;
     private boolean berakhir;
     private Consumer<SesiPermainan> saatSelesai;
+
+    private GambarPuzzle infoBudaya; // data untuk Kartu Budaya
+    private ImageIcon ikonKartu;     // gambar kecil untuk Kartu Budaya
 
     public FrmPermainan(String lokasiGambar, Level level) throws IOException {
         super("Slide Picture Puzzle - " + level.getNama());
@@ -65,8 +72,17 @@ public class FrmPermainan extends JFrame {
         this.saatSelesai = saatSelesai;
     }
 
+    /** Data gambar untuk Kartu Budaya yang tampil saat puzzle selesai. */
+    public void setInfoBudaya(GambarPuzzle infoBudaya) {
+        this.infoBudaya = infoBudaya;
+    }
+
     private void siapkanGambar(String lokasiGambar) throws IOException {
         BufferedImage asli = PemotongGambar.muat(lokasiGambar);
+
+        // Gambar kecil untuk Kartu Budaya (tinggi mengikuti perbandingan asli)
+        ikonKartu = new ImageIcon(asli.getScaledInstance(220, -1, Image.SCALE_SMOOTH));
+
         BufferedImage[][] potongan = PemotongGambar.potong(asli, ukuran, sisiPotongan);
         for (int b = 0; b < ukuran; b++) {
             for (int k = 0; k < ukuran; k++) {
@@ -79,6 +95,8 @@ public class FrmPermainan extends JFrame {
     }
 
     private void susunTampilan() {
+        Font fontBesar = new Font(Font.SANS_SERIF, Font.BOLD, UKURAN_HURUF);
+
         JPanel panelPapan = new JPanel(new GridLayout(ukuran, ukuran, 2, 2));
         panelPapan.setBackground(new Color(60, 60, 60));
         for (int b = 0; b < ukuran; b++) {
@@ -95,12 +113,17 @@ public class FrmPermainan extends JFrame {
             }
         }
 
+        lblWaktu.setFont(fontBesar);
+        lblLangkah.setFont(fontBesar);
+
         JPanel panelAtas = new JPanel(new GridLayout(1, 2));
         panelAtas.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
         panelAtas.add(lblWaktu);
         panelAtas.add(lblLangkah);
 
         JButton btnAcak = new JButton("Acak Ulang");
+        btnAcak.setFont(fontBesar);
+        btnMenyerah.setFont(fontBesar);
         btnAcak.addActionListener(e -> mulaiPermainan());
         btnMenyerah.addActionListener(e -> konfirmasiMenyerah());
 
@@ -156,7 +179,7 @@ public class FrmPermainan extends JFrame {
         timerDetik.stop();
         btnMenyerah.setEnabled(false);
 
-        // catat dulu sebelum papan diubah (sekarang ikut mencatat level)
+        // catat dulu sebelum papan diubah (ikut mencatat level)
         SesiPermainan sesi = new SesiPermainan(
                 status, detikBerjalan, papan.getJumlahLangkah(), level);
 
@@ -167,9 +190,33 @@ public class FrmPermainan extends JFrame {
         }
 
         JOptionPane.showMessageDialog(this, buatPesan(sesi));
+
+        // KF-10: Kartu Budaya hanya tampil bila puzzle benar-benar selesai
+        if (status == SesiPermainan.Status.SELESAI) {
+            tampilkanKartuBudaya();
+        }
+
         if (saatSelesai != null) {
             saatSelesai.accept(sesi);
         }
+    }
+
+    private void tampilkanKartuBudaya() {
+        if (infoBudaya == null) {
+            return;
+        }
+        StringBuilder teks = new StringBuilder();
+        teks.append("Tahukah kamu?\n\n");
+        teks.append(infoBudaya.getNamaBudaya()).append("\n");
+        teks.append("Asal daerah: ").append(infoBudaya.getAsalDaerah());
+
+        String ket = infoBudaya.getKeterangan();
+        if (ket != null && !ket.isEmpty()) {
+            teks.append("\n\n").append(ket);
+        }
+
+        JOptionPane.showMessageDialog(this, teks.toString(), "Kartu Budaya",
+                JOptionPane.INFORMATION_MESSAGE, ikonKartu);
     }
 
     private String buatPesan(SesiPermainan sesi) {
