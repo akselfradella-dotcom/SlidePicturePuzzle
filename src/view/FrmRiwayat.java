@@ -5,6 +5,7 @@
 package view;
 
 import dao.SesiDAO;
+import util.SesiLogin;
 import java.sql.SQLException;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -16,7 +17,12 @@ public class FrmRiwayat extends javax.swing.JFrame {
     private void tampilkanData() {
         try {
             SesiDAO dao = new SesiDAO();
-            tblRiwayat.setModel(dao.tampilkan());
+
+            // Guru melihat semua riwayat, Siswa hanya miliknya sendiri
+            DefaultTableModel model = SesiLogin.isGuru()
+                    ? dao.tampilkan()
+                    : dao.tampilkanMilik(SesiLogin.get().getIdPengguna());
+            tblRiwayat.setModel(model);
 
             // Lebar kolom agar isi tidak terpotong
             int[] lebar = {150, 100, 120, 120, 70, 90, 60, 60, 140};

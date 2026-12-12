@@ -80,8 +80,18 @@ public class SesiDAO {
         }
     }
 
-    // Mengambil riwayat sesi (menggabungkan 4 tabel dengan JOIN) untuk JTable
+    // Riwayat SEMUA siswa (untuk Guru)
     public DefaultTableModel tampilkan() throws SQLException {
+        return ambilRiwayat(null);
+    }
+
+    // Riwayat milik satu akun saja (untuk Siswa)
+    public DefaultTableModel tampilkanMilik(String idPengguna) throws SQLException {
+        return ambilRiwayat(idPengguna);
+    }
+
+    // Menggabungkan 4 tabel dengan JOIN; bila idPengguna diisi, disaring miliknya saja
+    private DefaultTableModel ambilRiwayat(String idPengguna) throws SQLException {
 
         // Sel tabel tidak bisa diedit langsung
         DefaultTableModel model = new DefaultTableModel() {
@@ -108,25 +118,31 @@ public class SesiDAO {
                 + "JOIN siswa si ON s.id_siswa = si.id_siswa "
                 + "JOIN gambar_puzzle g ON s.id_gambar = g.id_gambar "
                 + "JOIN `level` l ON s.id_level = l.id_level "
+                + (idPengguna == null ? "" : "WHERE si.id_pengguna = ? ")
                 + "ORDER BY s.waktu_mulai DESC";
 
         try (Connection conn = Koneksi.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                String predikat = rs.getString("predikat");
-                model.addRow(new Object[]{
-                    rs.getString("id_sesi"),
-                    rs.getString("nama_siswa"),
-                    rs.getString("nama_budaya"),
-                    rs.getString("nama_level"),
-                    rs.getString("status"),
-                    rs.getInt("durasi_detik"),
-                    rs.getInt("jumlah_langkah"),
-                    predikat == null ? "-" : predikat, // sesi menyerah tidak punya predikat
-                    rs.getTimestamp("waktu_mulai")
-                });
+            if (idPengguna != null) {
+                ps.setString(1, idPengguna);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String predikat = rs.getString("predikat");
+                    model.addRow(new Object[]{
+                        rs.getString("id_sesi"),
+                        rs.getString("nama_siswa"),
+                        rs.getString("nama_budaya"),
+                        rs.getString("nama_level"),
+                        rs.getString("status"),
+                        rs.getInt("durasi_detik"),
+                        rs.getInt("jumlah_langkah"),
+                        predikat == null ? "-" : predikat,
+                        rs.getTimestamp("waktu_mulai")
+                    });
+                }
             }
         }
         return model;

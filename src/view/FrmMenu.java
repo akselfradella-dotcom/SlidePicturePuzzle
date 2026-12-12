@@ -49,13 +49,12 @@ public class FrmMenu extends JFrame {
     }
 
     // Menu yang bukan hak peran tersebut dinonaktifkan
+    // Hanya Data Tema yang khusus untuk Guru
     private void aturHakAkses() {
         boolean guru = SesiLogin.isGuru();
         btnTema.setEnabled(guru);
-        btnRiwayat.setEnabled(guru);
         if (!guru) {
             btnTema.setToolTipText("Hanya untuk Guru");
-            btnRiwayat.setToolTipText("Hanya untuk Guru");
         }
     }
 
